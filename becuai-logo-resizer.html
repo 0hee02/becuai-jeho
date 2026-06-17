@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>제호 리사이저</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+<style>
+  :root{
+    /* ===== CONFIG: 브랜드 토큰 ===== */
+    --bg:#171717;
+    --surface:#1e1e1e;
+    --surface-2:#262626;
+    --line:#333333;
+    --text:#f4f4f5;
+    --muted:#9a9a9f;
+    --faint:#6b6b70;
+    --p1:#D80101;   /* 액센트 (브랜드 레드) */
+    --p2:#D80101;
+    --grad:#D80101;
+    --radius:12px;
+    --radius-sm:8px;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg);color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  a{color:inherit}
+
+  header{
+    padding:24px 32px;
+    border-bottom:1px solid var(--line);
+    display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;
+  }
+  header h1{
+    grid-column:2;text-align:center;
+    font-size:20px;font-weight:700;letter-spacing:-.02em;margin:0;
+  }
+  header .brand{grid-column:1;justify-self:start;display:flex;align-items:center;opacity:.9}
+  header .brand svg{height:24px;width:auto;display:block}
+
+  main{
+    display:grid;grid-template-columns:380px 1fr;gap:0;
+    min-height:calc(100vh - 81px);
+  }
+  .panel{
+    padding:24px 28px;border-right:1px solid var(--line);
+    display:flex;flex-direction:column;gap:22px;
+  }
+  .stage{padding:24px 28px;overflow:auto}
+
+  .field{display:flex;flex-direction:column;gap:9px}
+  .label{
+    font-size:12px;font-weight:600;color:var(--muted);
+    letter-spacing:.02em;text-transform:uppercase;
+  }
+  .hint{font-size:12px;color:var(--faint);letter-spacing:-.01em;line-height:1.5}
+
+  .colorpick{display:flex;align-items:center;gap:10px;margin-top:4px}
+  .colorpick[hidden]{display:none}
+  .colorpick input[type=color]{
+    width:38px;height:34px;padding:0;border:1px solid var(--line);
+    border-radius:8px;background:var(--surface);cursor:pointer;
+  }
+  .colorpick input[type=color]::-webkit-color-swatch-wrapper{padding:3px}
+  .colorpick input[type=color]::-webkit-color-swatch{border:none;border-radius:5px}
+  .colorpick input[type=text]{width:92px;text-align:center;text-transform:uppercase;
+    font-variant-numeric:tabular-nums;padding:8px}
+  .colorpick .hint{margin:0}
+
+  /* 드롭존 */
+  .drop{
+    border:1.5px dashed var(--line);border-radius:var(--radius);
+    background:var(--surface);
+    padding:26px 18px;text-align:center;cursor:pointer;
+    transition:border-color .15s,background .15s;
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+  }
+  .drop:hover{border-color:#454545}
+  .drop.over{border-color:var(--p1);background:var(--surface-2)}
+  .drop .big{font-size:14px;font-weight:600}
+  .drop .sub{font-size:12px;color:var(--faint)}
+  .drop.has{padding:14px}
+  .thumb{
+    max-width:100%;max-height:120px;border-radius:6px;
+    background:
+      linear-gradient(45deg,#2a2a2a 25%,transparent 25%,transparent 75%,#2a2a2a 75%),
+      linear-gradient(45deg,#2a2a2a 25%,#1c1c1c 25%,#1c1c1c 75%,#2a2a2a 75%);
+    background-size:14px 14px;background-position:0 0,7px 7px;
+  }
+
+  input[type=text]{
+    background:var(--surface);border:1px solid var(--line);color:var(--text);
+    border-radius:var(--radius-sm);padding:10px 12px;font-size:14px;
+    font-family:inherit;outline:none;transition:border-color .15s;
+  }
+  input[type=text]:focus{border-color:var(--p2)}
+  input[type=text]::placeholder{color:var(--faint)}
+
+  /* 세그먼트 토글 */
+  .seg{display:flex;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius-sm);padding:3px;gap:3px}
+  .seg button{
+    flex:1;border:0;background:transparent;color:var(--muted);
+    padding:8px 4px;font-size:13px;font-weight:600;font-family:inherit;
+    border-radius:6px;cursor:pointer;letter-spacing:-.01em;transition:.15s;
+    white-space:nowrap;
+  }
+  .seg button:hover{color:var(--text)}
+  .seg button.on{background:var(--grad);color:#fff}
+
+  /* 체크박스 행 */
+  .check{display:flex;align-items:center;gap:11px;cursor:pointer;user-select:none}
+  .check input{position:absolute;opacity:0;width:0;height:0}
+  .box{
+    width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);
+    background:var(--surface);flex:none;display:grid;place-items:center;transition:.15s;
+  }
+  .check input:checked + .box{background:var(--grad);border-color:transparent}
+  .box svg{opacity:0;transition:.15s}
+  .check input:checked + .box svg{opacity:1}
+  .check .txt{font-size:14px;font-weight:500}
+  .check .sub{font-size:12px;color:var(--faint);margin-top:1px}
+
+  /* 사이즈 테이블 */
+  .sizes{display:flex;flex-direction:column;gap:8px}
+  .srow{
+    display:grid;grid-template-columns:1fr 52px 12px 52px 58px 40px 28px;
+    align-items:center;gap:6px;
+  }
+  .srow input{
+    width:100%;background:var(--surface);border:1px solid var(--line);
+    color:var(--text);border-radius:6px;padding:7px 8px;font-size:12.5px;
+    font-family:inherit;outline:none;text-align:center;
+  }
+  .srow input:focus{border-color:var(--p2)}
+  .srow .x{text-align:center;color:var(--faint);font-size:11px}
+  .srow select{
+    width:100%;background:var(--surface);border:1px solid var(--line);
+    color:var(--text);border-radius:6px;padding:7px 4px;font-size:12px;
+    font-family:inherit;outline:none;cursor:pointer;text-align:center;
+  }
+  .srow .rm{
+    background:transparent;border:0;color:var(--faint);cursor:pointer;
+    font-size:17px;line-height:1;border-radius:6px;padding:4px;
+  }
+  .srow .rm:hover{color:#ff6b6b}
+  .scols{
+    display:grid;grid-template-columns:1fr 52px 12px 52px 58px 40px 28px;
+    gap:6px;font-size:10.5px;color:var(--faint);
+    text-transform:uppercase;letter-spacing:.03em;padding:0 2px;
+  }
+  .scols span{text-align:center}
+  .scols span:first-child{text-align:left}
+
+  .row-btns{display:flex;gap:8px}
+  .ghost{
+    flex:1;background:var(--surface);border:1px solid var(--line);color:var(--muted);
+    border-radius:var(--radius-sm);padding:9px;font-size:12.5px;font-weight:600;
+    font-family:inherit;cursor:pointer;transition:.15s;
+  }
+  .ghost:hover{color:var(--text);border-color:#454545}
+
+  .primary{
+    background:#D80101;border:0;color:#fff;border-radius:var(--radius-sm);
+    padding:13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;
+    letter-spacing:-.01em;transition:filter .15s,opacity .15s;
+  }
+  .primary:hover{filter:brightness(1.08)}
+  .primary:disabled{opacity:.4;cursor:not-allowed;filter:none}
+
+  /* 프리뷰 */
+  .stage-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:20px;gap:14px;flex-wrap:wrap;
+  }
+  .stage-head h2{font-size:14px;font-weight:600;color:var(--muted);margin:0;
+    text-transform:uppercase;letter-spacing:.03em}
+  .pv-toggle{display:flex;gap:6px;align-items:center}
+  .pv-toggle .lbl{font-size:12px;color:var(--faint)}
+  .pv-toggle .seg{padding:2px}
+  .pv-toggle .seg button{padding:5px 12px;font-size:12px}
+
+  .cards{display:flex;flex-wrap:wrap;gap:18px}
+  .card{
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;
+  }
+  .preview-frame{
+    border-radius:var(--radius-sm);padding:18px;display:grid;place-items:center;
+    min-width:160px;transition:background .15s;
+  }
+  .preview-frame.dark{background:#0e0e0e}
+  .preview-frame.light{background:#dedede}
+  .preview-frame canvas{
+    image-rendering:auto;display:block;
+    box-shadow:0 0 0 1px rgba(128,128,128,.25);
+  }
+  .card .meta{display:flex;flex-direction:column;gap:3px}
+  .card .fname{font-size:13px;font-weight:600;letter-spacing:-.01em;word-break:break-all}
+  .card .dims{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .card .dl{
+    background:var(--surface-2);border:1px solid var(--line);color:var(--text);
+    border-radius:7px;padding:8px;font-size:12.5px;font-weight:600;
+    font-family:inherit;cursor:pointer;transition:.15s;
+  }
+  .card .dl:hover{border-color:var(--p2)}
+
+  .empty{
+    color:var(--faint);font-size:13.5px;line-height:1.7;
+    border:1.5px dashed var(--line);border-radius:var(--radius);
+    padding:40px;text-align:center;
+  }
+
+  @media (max-width:860px){
+    main{grid-template-columns:1fr}
+    .panel{border-right:0;border-bottom:1px solid var(--line)}
+  }
+</style>
+</head>
+<body>
+  <header>
+    <span class="brand" aria-label="회사 로고">
+      <svg viewBox="0 0 349 97" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M343.35 31.8658L343.35 64.275H349L349 37.1671L343.35 31.8658Z" fill="#E7E7E7"/>
+        <path d="M223.402 58.7363C217.169 58.7363 212.159 53.9594 212.159 48.1338C212.159 42.2501 217.227 37.5314 223.402 37.5314H237.325L242.976 31.8806H223.402C214.081 31.8806 206.508 39.1625 206.508 48.1338C206.508 57.1052 214.081 64.3871 223.402 64.3871H243.092L237.441 58.7363H223.402Z" fill="#E7E7E7"/>
+        <path d="M315.795 31.9241L314.921 31.8658C305.95 31.8658 298.668 39.439 298.668 48.7599V64.3282L304.319 58.2114V53.3621H325.582V58.1531L331.233 64.2699V48.7599C331.174 39.7886 324.359 32.3901 315.795 31.9241ZM314.921 37.5166C319.407 37.5166 324.359 41.1284 325.232 47.8278H304.668C305.484 41.1284 310.436 37.5166 314.921 37.5166Z" fill="#E7E7E7"/>
+        <path d="M157.61 64.329H194.253V58.7365H163.552L157.61 64.329Z" fill="#E7E7E7"/>
+        <path d="M163.552 37.4733H194.253V31.8225H157.61L163.552 37.4733Z" fill="#E7E7E7"/>
+        <path d="M194.129 44.6973H162.904V50.2898H194.129V44.6973Z" fill="#E7E7E7"/>
+        <path d="M137.301 31.8806H108.697L114.348 37.5314H137.301C139.456 37.5314 141.204 39.279 141.204 41.4345C141.204 43.5899 139.456 45.3376 137.301 45.3376H114.173V50.9301H137.301C139.456 50.9301 141.204 52.6778 141.204 54.8332C141.204 56.9887 139.456 58.7363 137.301 58.7363H114.348L108.697 64.3871H137.301C142.544 64.3871 146.854 60.0762 146.854 54.8332C146.854 52.27 145.864 49.8815 144.058 48.1338C145.806 46.3279 146.854 43.9395 146.854 41.4345C146.854 36.1333 142.544 31.8806 137.301 31.8806Z" fill="#E7E7E7"/>
+        <path d="M280.962 47.3612C280.962 53.5945 276.185 58.6045 270.36 58.6045C264.534 58.6045 259.757 53.5363 259.757 47.3612V37.5166L254.106 31.8658V47.4195C254.106 56.7403 261.388 64.3135 270.36 64.3135C279.331 64.3135 286.613 56.7403 286.613 47.4195V31.8661L280.962 37.5169V47.3612Z" fill="#E7E7E7"/>
+        <path d="M45.1673 10.4966L50.9898 1.24933V38.2499H45.1673V10.4966Z" fill="#E7E7E7"/>
+        <path d="M43.9958 85.7127L38.1733 94.96L38.1733 57.9594H43.9958L43.9958 85.7127Z" fill="#E7E7E7"/>
+        <path d="M46.8724 34.3163L50.9896 38.4334L36.5515 52.8716L32.4343 48.7544L46.8724 34.3163Z" fill="#E7E7E7"/>
+        <path d="M42.2907 61.893L38.1735 57.7759L52.6117 43.3377L56.7289 47.4549L42.2907 61.893Z" fill="#E7E7E7"/>
+        <path d="M50.9954 0V8.24286L30.2988 28.9305L26.1816 24.8133L50.9954 0Z" fill="#E7E7E7"/>
+        <path d="M38.1677 96.2093V87.9664L58.8643 67.2788L62.9815 71.396L38.1677 96.2093Z" fill="#E7E7E7"/>
+        <path d="M41.2782 24.2786V32.5215L34.3818 39.4093L30.2646 35.2921L41.2782 24.2786Z" fill="#E7E7E7"/>
+        <path d="M47.885 71.9307V63.6878L54.7813 56.8L58.8985 60.9172L47.885 71.9307Z" fill="#E7E7E7"/>
+        <path d="M34.3788 39.4099H22.6931C20.5837 39.4099 18.8738 41.1198 18.8738 43.2292C18.8738 45.3385 20.5837 47.0484 22.6931 47.0484H36.5519V52.871H22.6931C17.368 52.871 13.0513 48.5542 13.0513 43.2292C13.0513 37.9041 17.368 33.5873 22.6931 33.5873H34.3788V39.4099Z" fill="#E7E7E7"/>
+        <path d="M54.7843 56.7994H66.4701C68.5794 56.7994 70.2893 55.0895 70.2893 52.9801C70.2893 50.8708 68.5794 49.1609 66.4701 49.1609H52.6113V43.3383H66.4701C71.7951 43.3383 76.1119 47.6551 76.1119 52.9801C76.1119 58.3052 71.7951 62.6219 66.4701 62.6219H54.7843V56.7994Z" fill="#E7E7E7"/>
+        <path d="M30.2986 28.9385H20.1916C12.2992 28.9385 5.90119 35.3365 5.90119 43.2289C5.90119 51.1213 12.2992 57.5193 20.1916 57.5193H38.6756V63.4205H20.1916C9.04011 63.4205 0 54.3804 0 43.2289C0 32.0774 9.04009 23.0373 20.1916 23.0373H30.2849L30.2986 28.9385Z" fill="#E7E7E7"/>
+        <path d="M58.8646 67.2708H68.9715C76.8639 67.2708 83.2619 60.8728 83.2619 52.9804C83.2619 45.088 76.8639 38.69 68.9715 38.69L50.119 38.69V32.7888L68.9715 32.7888C80.123 32.7888 89.1631 41.8289 89.1631 52.9804C89.1631 64.1319 80.123 73.172 68.9715 73.172H58.8783L58.8646 67.2708Z" fill="#E7E7E7"/>
+      </svg>
+    </span>
+    <h1>제호 리사이저</h1>
+  </header>
+
+  <main>
+    <!-- ===== 컨트롤 ===== -->
+    <section class="panel">
+      <div class="field">
+        <div class="label">로고 이미지</div>
+        <div class="drop" id="drop">
+          <input type="file" id="file" accept="image/*" hidden />
+          <div class="big">클릭하거나 드래그</div>
+          <div class="sub">PNG · JPG · SVG</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label">파일명 접두사</div>
+        <input type="text" id="prefix" placeholder="예: 중앙일보" />
+      </div>
+
+      <div class="field">
+        <div class="label">배경 처리</div>
+        <div class="seg" id="bgseg">
+          <button data-bg="auto" class="on">자동 감지</button>
+          <button data-bg="white">흰색 #FFF</button>
+          <button data-bg="nukki">누끼</button>
+        </div>
+        <div class="hint" id="bghint">테두리 배경색을 감지해 그 색으로 채움. 흰색에 가까우면 순백(#FFFFFF)으로 스냅.</div>
+        <div class="colorpick" id="nukkipick" hidden>
+          <input type="color" id="nukkicolor" value="#FFFFFF" />
+          <input type="text" id="nukkihex" value="#FFFFFF" maxlength="7" spellcheck="false" />
+          <span class="hint">합성 배경색</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label">로고 색상</div>
+        <div class="seg" id="lcseg">
+          <button data-lc="original" class="on">원본</button>
+          <button data-lc="gray">그레이</button>
+          <button data-lc="black">블랙</button>
+          <button data-lc="white">화이트</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="check">
+          <input type="checkbox" id="autocrop" checked />
+          <span class="box"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2l2.3 2.3 4.7-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span>
+            <span class="txt">자동 크롭</span>
+            <div class="sub">로고 주변 여백을 잘라 딱 맞게</div>
+          </span>
+        </label>
+      </div>
+
+      <div class="field">
+        <div class="label">출력 사이즈</div>
+        <div class="scols">
+          <span>접미사</span><span>W</span><span></span><span>H</span><span>확장자</span><span>여백</span><span></span>
+        </div>
+        <div class="sizes" id="sizes"></div>
+        <div class="row-btns">
+          <button class="ghost" id="addsize">+ 사이즈 추가</button>
+          <button class="ghost" id="resetsize">기본값</button>
+        </div>
+      </div>
+
+      <button class="primary" id="dlall" disabled>전체 다운로드</button>
+    </section>
+
+    <!-- ===== 프리뷰 ===== -->
+    <section class="stage">
+      <div class="stage-head">
+        <h2>미리보기</h2>
+        <div class="pv-toggle">
+          <span class="lbl">배경</span>
+          <div class="seg" id="pvbg">
+            <button data-pv="dark" class="on">어둡게</button>
+            <button data-pv="light">밝게</button>
+          </div>
+        </div>
+      </div>
+      <div class="cards" id="cards">
+        <div class="empty">왼쪽에서 로고 이미지를 올리면 사이즈별 변환 결과가 여기에 표시됩니다.<br>각 카드에서 개별 저장하거나, 전체 다운로드로 한 번에 받을 수 있습니다.</div>
+      </div>
+    </section>
+  </main>
+
+<script>
+/* =========================================================
+   제호 리사이저 — 순수 JS, 외부 의존성 0, 오프라인 동작
+   기능: 자동 크롭 / 배경모드(자동·흰색·누끼) / 비율유지 중앙정렬
+   ========================================================= */
+
+const WHITE = [255,255,255];
+const DEFAULT_SIZES = [
+  {suffix:'20h', w:90,  h:20, ext:'bmp', pad:2},
+  {suffix:'60h', w:233, h:60, ext:'bmp', pad:5},
+  {suffix:'103', w:103, h:48, ext:'jpg', pad:5},
+];
+
+const state = {
+  img:null,            // 원본 이미지가 그려진 canvas
+  prefix:'',
+  bg:'auto',           // auto | white | nukki
+  nukkiColor:[255,255,255], // 누끼 합성 배경색
+  logoColor:'original', // original | gray | black | white
+  autocrop:true,
+  pvbg:'dark',
+  sizes:DEFAULT_SIZES.map(s=>({...s})),
+  blobs:{},            // suffix -> {blob, name}
+};
+
+/* ---------- 이미지 분석 유틸 ---------- */
+
+function detectBg(data, w, h, border=4){
+  const counts = new Map();
+  const q = v => Math.floor(v/6)*6;
+  const push = (x,y)=>{
+    const i=(y*w+x)*4;
+    if(data[i+3] < 8) return;            // 투명 픽셀은 무시
+    const k = q(data[i])+','+q(data[i+1])+','+q(data[i+2]);
+    counts.set(k,(counts.get(k)||0)+1);
+  };
+  for(let x=0;x<w;x++) for(let b=0;b<border;b++){ push(x,b); push(x,h-1-b); }
+  for(let y=0;y<h;y++) for(let b=0;b<border;b++){ push(b,y); push(w-1-b,y); }
+  let best=[255,255,255], n=-1;
+  for(const [k,c] of counts) if(c>n){ n=c; best=k.split(',').map(Number); }
+  return best;
+}
+
+function snapWhite(c, thresh=225, chromaMax=18){
+  const avg=(c[0]+c[1]+c[2])/3;
+  const chroma=Math.max(...c)-Math.min(...c);
+  return (avg>=thresh && chroma<=chromaMax) ? [...WHITE] : c;
+}
+
+// 알파가 있으면 알파 기준, 없으면 배경색 대비 기준으로 로고 영역 bbox 산출
+function trimBox(data, w, h, bg, hasAlpha, tol=24){
+  let minX=w, minY=h, maxX=-1, maxY=-1;
+  for(let y=0;y<h;y++){
+    for(let x=0;x<w;x++){
+      const i=(y*w+x)*4;
+      let fg;
+      if(hasAlpha){
+        fg = data[i+3] > 12;
+      }else{
+        fg = Math.abs(data[i]-bg[0])>tol ||
+             Math.abs(data[i+1]-bg[1])>tol ||
+             Math.abs(data[i+2]-bg[2])>tol;
+      }
+      if(fg){
+        if(x<minX)minX=x; if(x>maxX)maxX=x;
+        if(y<minY)minY=y; if(y>maxY)maxY=y;
+      }
+    }
+  }
+  if(maxX<minX || maxY<minY) return null;        // 빈 이미지
+  return {x:minX, y:minY, w:maxX-minX+1, h:maxY-minY+1};
+}
+
+// 테두리와 연결된 배경색만 투명 처리(글자 안쪽 구멍은 보존)
+function removeBg(canvas, tol=40){
+  const ctx=canvas.getContext('2d');
+  const w=canvas.width, h=canvas.height;
+  const id=ctx.getImageData(0,0,w,h);
+  const d=id.data;
+  const bg=detectBg(d,w,h);
+  const close=i => Math.abs(d[i]-bg[0])<=tol && Math.abs(d[i+1]-bg[1])<=tol && Math.abs(d[i+2]-bg[2])<=tol;
+  const seen=new Uint8Array(w*h);
+  const qx=[], qy=[];
+  const seed=(x,y)=>{ if(x<0||y<0||x>=w||y>=h) return; const p=y*w+x; if(seen[p]) return; seen[p]=1; qx.push(x); qy.push(y); };
+  for(let x=0;x<w;x++){ seed(x,0); seed(x,h-1); }
+  for(let y=0;y<h;y++){ seed(0,y); seed(w-1,y); }
+  let qi=0;
+  while(qi<qx.length){
+    const x=qx[qi], y=qy[qi]; qi++;
+    const i=(y*w+x)*4;
+    if(close(i)){ d[i+3]=0; seed(x+1,y); seed(x-1,y); seed(x,y+1); seed(x,y-1); }
+  }
+  ctx.putImageData(id,0,0);
+  return canvas;
+}
+
+/* ---------- BMP 인코더 (24bit, 브라우저는 BMP toBlob 미지원) ---------- */
+function canvasToBMP(canvas){
+  const w=canvas.width, h=canvas.height;
+  const d=canvas.getContext('2d').getImageData(0,0,w,h).data;
+  const rowSize=(w*3+3)&~3;
+  const pixSize=rowSize*h;
+  const size=54+pixSize;
+  const buf=new ArrayBuffer(size);
+  const v=new DataView(buf);
+  v.setUint8(0,0x42); v.setUint8(1,0x4D);
+  v.setUint32(2,size,true); v.setUint32(10,54,true);
+  v.setUint32(14,40,true); v.setInt32(18,w,true); v.setInt32(22,h,true);
+  v.setUint16(26,1,true); v.setUint16(28,24,true);
+  v.setUint32(34,pixSize,true); v.setInt32(38,2835,true); v.setInt32(42,2835,true);
+  let off=54;
+  for(let y=h-1;y>=0;y--){
+    let p=off;
+    for(let x=0;x<w;x++){
+      const i=(y*w+x)*4;
+      v.setUint8(p++, d[i+2]); // B
+      v.setUint8(p++, d[i+1]); // G
+      v.setUint8(p++, d[i]);   // R
+    }
+    off+=rowSize;
+  }
+  return new Blob([buf],{type:'image/bmp'});
+}
+
+/* ---------- 핵심 렌더 ---------- */
+
+function prepareSource(){
+  // 원본을 복제 → 배경모드 처리 → (옵션) 자동 크롭. {canvas, bgColor, hasAlpha} 반환
+  const src=state.img;
+  const w=src.width, h=src.height;
+  const work=document.createElement('canvas');
+  work.width=w; work.height=h;
+  const wctx=work.getContext('2d');
+  wctx.drawImage(src,0,0);
+
+  const baseData=wctx.getImageData(0,0,w,h).data;
+  let hasAlpha=false;
+  for(let i=3;i<baseData.length;i+=4){ if(baseData[i]<250){ hasAlpha=true; break; } }
+
+  let bgColor;
+  if(state.bg==='white'){
+    bgColor=[...WHITE];
+  }else if(state.bg==='auto'){
+    bgColor = hasAlpha ? [...WHITE] : snapWhite(detectBg(baseData,w,h));
+  }else{ // nukki
+    removeBg(work);
+    hasAlpha=true;
+    bgColor=[...state.nukkiColor];
+  }
+
+  let final=work;
+  if(state.autocrop){
+    const id=work.getContext('2d').getImageData(0,0,w,h);
+    const box=trimBox(id.data,w,h, state.bg==='white'?detectBg(baseData,w,h):bgColor, hasAlpha);
+    if(box && (box.w<w || box.h<h)){
+      const cropped=document.createElement('canvas');
+      cropped.width=box.w; cropped.height=box.h;
+      cropped.getContext('2d').drawImage(work, box.x,box.y,box.w,box.h, 0,0,box.w,box.h);
+      final=cropped;
+    }
+  }
+  applyTint(final, state.logoColor, bgColor, hasAlpha);
+  return {canvas:final, bgColor, hasAlpha};
+}
+
+/* 로고 색상 처리: 원본 / 그레이 / 블랙 / 화이트.
+   블랙·화이트는 배경 대비(또는 알파)로 커버리지를 구해 단색으로 채움 → 외곽 부드럽게 유지 */
+function applyTint(canvas, mode, bgColor, hasAlpha){
+  if(!mode || mode==='original') return;
+  const ctx=canvas.getContext('2d');
+  const w=canvas.width, h=canvas.height;
+  const id=ctx.getImageData(0,0,w,h);
+  const d=id.data;
+
+  if(mode==='gray'){
+    for(let i=0;i<d.length;i+=4){
+      const y=Math.round(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);
+      d[i]=d[i+1]=d[i+2]=y;
+    }
+  }else{
+    const tint = mode==='black' ? [0,0,0] : [255,255,255];
+    const D=150; // 커버리지 정규화 거리
+    for(let i=0;i<d.length;i+=4){
+      if(hasAlpha){
+        d[i]=tint[0]; d[i+1]=tint[1]; d[i+2]=tint[2]; // 모양(알파)은 그대로, 색만 교체
+      }else{
+        const dist=Math.sqrt(
+          (d[i]-bgColor[0])**2+(d[i+1]-bgColor[1])**2+(d[i+2]-bgColor[2])**2);
+        const cov=Math.min(1, dist/D);
+        d[i]  =Math.round(bgColor[0]+(tint[0]-bgColor[0])*cov);
+        d[i+1]=Math.round(bgColor[1]+(tint[1]-bgColor[1])*cov);
+        d[i+2]=Math.round(bgColor[2]+(tint[2]-bgColor[2])*cov);
+      }
+    }
+  }
+  ctx.putImageData(id,0,0);
+}
+
+function buildSize(prep, size){
+  const {canvas:logo, bgColor, hasAlpha}=prep;
+  const {w:W, h:H, pad}=size;
+  const out=document.createElement('canvas');
+  out.width=W; out.height=H;
+  const ctx=out.getContext('2d');
+  // 배경 채우기
+  ctx.fillStyle=`rgb(${bgColor[0]},${bgColor[1]},${bgColor[2]})`;
+  ctx.fillRect(0,0,W,H);
+  // 비율 유지 contain
+  const iw=Math.max(1,W-2*pad), ih=Math.max(1,H-2*pad);
+  const ratio=Math.min(iw/logo.width, ih/logo.height);
+  const nw=Math.max(1,Math.round(logo.width*ratio));
+  const nh=Math.max(1,Math.round(logo.height*ratio));
+  const px=Math.round((W-nw)/2), py=Math.round((H-nh)/2);
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(logo, px,py,nw,nh);
+  return {canvas:out, nw, nh};
+}
+
+function encode(canvas, ext){
+  return new Promise(res=>{
+    if(ext==='bmp'){ res(canvasToBMP(canvas)); return; }
+    const type = (ext==='jpg'||ext==='jpeg') ? 'image/jpeg' : 'image/png';
+    canvas.toBlob(b=>res(b), type, 0.95);
+  });
+}
+
+let renderGen=0;   // 동시 렌더 방지용 세대 토큰
+
+async function render(){
+  const cards=document.getElementById('cards');
+  if(!state.img){
+    cards.innerHTML='<div class="empty">왼쪽에서 로고 이미지를 올리면 사이즈별 변환 결과가 여기에 표시됩니다.<br>각 카드에서 개별 저장하거나, 전체 다운로드로 한 번에 받을 수 있습니다.</div>';
+    document.getElementById('dlall').disabled=true;
+    return;
+  }
+  const gen=++renderGen;
+  const prep=prepareSource();
+  const blobs={};
+  const built=[];                       // DOM에 붙이기 전, 임시로 모아둠
+
+  for(const size of state.sizes){
+    const {canvas, nw, nh}=buildSize(prep, size);
+    const blob=await encode(canvas, size.ext);
+    if(gen!==renderGen) return;          // 더 새 렌더가 시작됐으면 이 결과는 폐기
+    const name=(state.prefix?state.prefix+'_':'')+size.suffix+'.'+size.ext;
+    blobs[size.suffix]={blob, name};
+
+    const card=document.createElement('div'); card.className='card';
+    const frame=document.createElement('div'); frame.className='preview-frame '+state.pvbg;
+    frame.appendChild(canvas);
+    const meta=document.createElement('div'); meta.className='meta';
+    meta.innerHTML=`<div class="fname">${name}</div><div class="dims">${size.w}×${size.h} · 로고 ${nw}×${nh}</div>`;
+    const dl=document.createElement('button'); dl.className='dl'; dl.textContent='저장';
+    dl.onclick=()=>download(blob,name);
+    card.append(frame, meta, dl);
+    built.push(card);
+  }
+
+  if(gen!==renderGen) return;            // 최신 렌더만 화면에 반영
+  state.blobs=blobs;
+  cards.replaceChildren(...built);       // 비우고-붙이기 대신 한 번에 통째 교체
+  document.getElementById('dlall').disabled=false;
+}
+
+function download(blob, name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- ZIP 인코더 (store-only, 의존성 0) ---------- */
+function crc32(bytes){
+  if(!crc32.t){
+    crc32.t=new Uint32Array(256);
+    for(let n=0;n<256;n++){
+      let c=n;
+      for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);
+      crc32.t[n]=c>>>0;
+    }
+  }
+  let crc=0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++) crc=(crc>>>8)^crc32.t[(crc^bytes[i])&0xFF];
+  return (crc^0xFFFFFFFF)>>>0;
+}
+
+async function makeZip(files){ // files: [{name, blob}]
+  const enc=new TextEncoder();
+  const chunks=[], central=[];
+  let offset=0;
+  for(const f of files){
+    const data=new Uint8Array(await f.blob.arrayBuffer());
+    const name=enc.encode(f.name);
+    const crc=crc32(data), size=data.length;
+
+    const lh=new Uint8Array(30+name.length);
+    const dv=new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true); dv.setUint16(4,20,true);
+    dv.setUint16(6,0x0800,true); dv.setUint16(8,0,true);   // UTF-8, store
+    dv.setUint32(14,crc,true); dv.setUint32(18,size,true); dv.setUint32(22,size,true);
+    dv.setUint16(26,name.length,true);
+    lh.set(name,30);
+    chunks.push(lh,data);
+
+    const cd=new Uint8Array(46+name.length);
+    const cv=new DataView(cd.buffer);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
+    cv.setUint16(8,0x0800,true);
+    cv.setUint32(16,crc,true); cv.setUint32(20,size,true); cv.setUint32(24,size,true);
+    cv.setUint16(28,name.length,true); cv.setUint32(42,offset,true);
+    cd.set(name,46);
+    central.push(cd);
+    offset+=lh.length+data.length;
+  }
+  let cSize=0; for(const c of central) cSize+=c.length;
+  const cOffset=offset;
+  for(const c of central) chunks.push(c);
+  const end=new Uint8Array(22);
+  const ev=new DataView(end.buffer);
+  ev.setUint32(0,0x06054b50,true);
+  ev.setUint16(8,files.length,true); ev.setUint16(10,files.length,true);
+  ev.setUint32(12,cSize,true); ev.setUint32(16,cOffset,true);
+  chunks.push(end);
+  return new Blob(chunks,{type:'application/zip'});
+}
+
+async function downloadAll(){
+  const files=Object.values(state.blobs);
+  if(!files.length) return;
+  const btn=document.getElementById('dlall');
+  const label=btn.textContent;
+  btn.disabled=true; btn.textContent='압축 중…';
+  try{
+    const zip=await makeZip(files);
+    const zipName=(state.prefix ? state.prefix+'_제호' : '제호')+'.zip';
+    download(zip, zipName);
+  }finally{
+    btn.disabled=false; btn.textContent=label;
+  }
+}
+
+/* ---------- 입력 처리 ---------- */
+function loadFile(file){
+  if(!file || !file.type.startsWith('image/')) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      let w=img.naturalWidth||img.width||1024;
+      let h=img.naturalHeight||img.height||1024;
+      const MAX=2000; // 성능 상한
+      const sc=Math.min(1, MAX/Math.max(w,h));
+      w=Math.round(w*sc); h=Math.round(h*sc);
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      state.img=c;
+      showThumb(c);
+      render();
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function showThumb(canvas){
+  const drop=document.getElementById('drop');
+  drop.classList.add('has');
+  drop.innerHTML='';
+  const t=document.createElement('img'); t.className='thumb'; t.src=canvas.toDataURL();
+  const s=document.createElement('div'); s.className='sub'; s.textContent='다른 파일로 교체하려면 클릭';
+  drop.append(t,s);
+}
+
+/* ---------- 사이즈 테이블 UI ---------- */
+function renderSizeRows(){
+  const wrap=document.getElementById('sizes');
+  wrap.innerHTML='';
+  state.sizes.forEach((s,idx)=>{
+    const row=document.createElement('div'); row.className='srow';
+    row.innerHTML=`
+      <input value="${s.suffix}" data-k="suffix" />
+      <input value="${s.w}" data-k="w" inputmode="numeric" />
+      <span class="x">×</span>
+      <input value="${s.h}" data-k="h" inputmode="numeric" />
+      <select data-k="ext">
+        <option value="bmp"${s.ext==='bmp'?' selected':''}>bmp</option>
+        <option value="jpg"${s.ext==='jpg'?' selected':''}>jpg</option>
+        <option value="png"${s.ext==='png'?' selected':''}>png</option>
+      </select>
+      <input value="${s.pad}" data-k="pad" inputmode="numeric" />
+      <button class="rm" title="삭제">×</button>`;
+    row.querySelectorAll('[data-k]').forEach(el=>{
+      el.addEventListener('input',()=>{
+        const k=el.dataset.k;
+        let val=el.value;
+        if(k==='w'||k==='h'||k==='pad') val=parseInt(val||'0',10)||0;
+        state.sizes[idx][k]=val;
+        render();
+      });
+    });
+    row.querySelector('.rm').onclick=()=>{ state.sizes.splice(idx,1); renderSizeRows(); render(); };
+    wrap.appendChild(row);
+  });
+}
+
+/* ---------- 바인딩 ---------- */
+const drop=document.getElementById('drop');
+const fileInput=document.getElementById('file');
+drop.addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',e=>loadFile(e.target.files[0]));
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+
+document.getElementById('prefix').addEventListener('input',e=>{ state.prefix=e.target.value.trim(); render(); });
+
+const bgHints={
+  auto:'테두리 배경색을 감지해 그 색으로 채움. 흰색에 가까우면 순백(#FFFFFF)으로 스냅.',
+  white:'배경을 무조건 순백(#FFFFFF)으로 채움.',
+  nukki:'단색 배경을 제거(누끼)한 뒤 흰색 위에 합성. 패턴·그라데이션 배경엔 부적합.'
+};
+document.getElementById('bgseg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#bgseg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); state.bg=b.dataset.bg;
+  document.getElementById('bghint').textContent=bgHints[state.bg];
+  document.getElementById('nukkipick').hidden = (state.bg!=='nukki');
+  render();
+});
+
+// 누끼 합성 배경색 — 컬러 피커 ↔ hex 입력 동기화
+const nColor=document.getElementById('nukkicolor');
+const nHex=document.getElementById('nukkihex');
+function hexToRgb(h){
+  h=h.replace('#','');
+  if(h.length===3) h=h.split('').map(c=>c+c).join('');
+  if(!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+  return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+}
+function applyNukkiColor(rgb){ state.nukkiColor=rgb; render(); }
+nColor.addEventListener('input',e=>{
+  const hex=e.target.value.toUpperCase();
+  nHex.value=hex;
+  applyNukkiColor(hexToRgb(hex));
+});
+nHex.addEventListener('input',e=>{
+  let val=e.target.value;
+  if(val[0]!=='#') val='#'+val.replace('#','');
+  const rgb=hexToRgb(val);
+  if(rgb){ nColor.value=val.toUpperCase(); applyNukkiColor(rgb); }
+});
+
+document.getElementById('autocrop').addEventListener('change',e=>{ state.autocrop=e.target.checked; render(); });
+
+document.getElementById('lcseg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#lcseg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); state.logoColor=b.dataset.lc;
+  render();
+});
+
+document.getElementById('pvbg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#pvbg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); state.pvbg=b.dataset.pv;
+  document.querySelectorAll('.preview-frame').forEach(f=>{
+    f.classList.remove('dark','light'); f.classList.add(state.pvbg);
+  });
+});
+
+document.getElementById('addsize').onclick=()=>{ state.sizes.push({suffix:'new',w:100,h:100,ext:'png',pad:5}); renderSizeRows(); render(); };
+document.getElementById('resetsize').onclick=()=>{ state.sizes=DEFAULT_SIZES.map(s=>({...s})); renderSizeRows(); render(); };
+document.getElementById('dlall').onclick=downloadAll;
+
+renderSizeRows();
+</script>
+</body>
+</html>
